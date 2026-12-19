@@ -35,6 +35,8 @@ const UserSignup = () => {
         setError(err.response.data.errors.map(e => e.msg).join(', '))
       } else if (err.response?.data?.message) {
         setError(err.response.data.message)
+      } else if (!err.response) {
+        setError('Unable to reach the server right now. It may be waking up or temporarily unavailable — please wait a moment and try again.')
       } else {
         setError('Registration failed. Please check your inputs and try again.')
       }

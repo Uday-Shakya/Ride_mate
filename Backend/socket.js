@@ -1,14 +1,16 @@
 const socketIo = require('socket.io');
 const userModel = require('./models/user.model');
 const captainModel = require('./models/captain.model');
+const { corsOptions } = require('./config/cors');
 
 let io;
 
 function initializeSocket(server) {
     io = socketIo(server, {
         cors: {
-            origin: '*',
-            methods: [ 'GET', 'POST' ]
+            origin: corsOptions.origin,
+            methods: ['GET', 'POST'],
+            credentials: true
         }
     });
 

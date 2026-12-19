@@ -4,7 +4,16 @@ import { io } from 'socket.io-client';
 
 export const SocketContext = createContext();
 
-const socket = io(`${import.meta.env.VITE_BASE_URL}`); 
+const baseUrl = (import.meta.env.VITE_BASE_URL || '').replace(/\/+$/, '');
+
+const socket = io(baseUrl, {
+    transports: ['websocket', 'polling'],
+    reconnection: true,
+    reconnectionAttempts: 5,
+    reconnectionDelay: 3000,
+    reconnectionDelayMax: 15000,
+    timeout: 20000,
+});
 
 const SocketProvider = ({ children }) => {
     useEffect(() => {
