@@ -5,7 +5,7 @@ const cors = require('cors');
 const { corsOptions } = require('./config/cors');
 const app = express();
 const cookieparser = require('cookie-parser');
-const connectToDb = require('./db/db');
+const { connectToDb, ensureDbConnected, getDbStatus } = require('./db/db');
 const userRoutes = require('./routes/user.routes');
 const captainRoutes = require('./routes/captain.routes');
 const mapsRoutes = require('./routes/maps.routes');
@@ -25,13 +25,27 @@ app.get('/', (req, res) => {
 });
 
 app.get('/health', (req, res) => {
-    res.status(200).json({ status: 'ok' });
+    const dbStatus = getDbStatus();
+    res.status(dbStatus === 'connected' ? 200 : 503).json({
+        status: dbStatus === 'connected' ? 'ok' : 'degraded',
+        db: dbStatus,
+    });
 });
 
-app.use('/users', userRoutes);
-app.use('/captains', captainRoutes);
+async function requireDbConnection(req, res, next) {
+    const ready = await ensureDbConnected();
+    if (!ready) {
+        return res.status(503).json({
+            message: 'Database connection unavailable. Please try again in a moment.',
+        });
+    }
+    return next();
+}
+
+app.use('/users', requireDbConnection, userRoutes);
+app.use('/captains', requireDbConnection, captainRoutes);
 app.use('/maps', mapsRoutes);
-app.use('/rides', rideRoutes);
+app.use('/rides', requireDbConnection, rideRoutes);
 
 app.use((err, req, res, next) => {
     if (err && err.message && err.message.startsWith('Origin ') && err.message.includes('CORS')) {

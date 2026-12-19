@@ -1,7 +1,9 @@
 const dns = require('dns');
-try {
-    dns.setServers(['8.8.8.8', '8.8.4.4', '1.1.1.1']);
-} catch (e) {}
+if (process.platform === 'win32') {
+    try {
+        dns.setServers(['8.8.8.8', '8.8.4.4', '1.1.1.1']);
+    } catch (e) {}
+}
 
 const http = require('http');
 const app = require('./app');
