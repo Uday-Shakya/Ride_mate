@@ -2,6 +2,7 @@ import React from 'react'
 import { Link } from 'react-router-dom'
 import RideMate_Logo from '../assets/RideMate_Logo.png'
 import DarkModeToggle from '../components/DarkModeToggle'
+import InstallAppButton from '../components/InstallAppButton'
 
 const Start = () => {
   return (
@@ -16,6 +17,7 @@ const Start = () => {
         <div className='dm-bg-surface py-4 pb-7 px-4'>
           <h2 className='text-2xl font-bold dm-text-primary'>Get Started with Ridemate</h2>
           <Link to='/login' className='dm-btn-primary flex items-center justify-center w-full py-3 rounded mt-4 font-medium'>Continue</Link>
+          <InstallAppButton />
         </div>
       </div>
     </div>
