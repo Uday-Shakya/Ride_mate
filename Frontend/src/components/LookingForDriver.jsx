@@ -1,4 +1,5 @@
 import React from 'react'
+import { getVehicleImage, getVehicleLabel } from '../utils/vehicleImages'
 
 const LookingForDriver = (props) => {
   return (
@@ -8,7 +9,7 @@ const LookingForDriver = (props) => {
     }}><i className="text-3xl dm-text-muted ri-arrow-down-double-line"></i></h5>
      <h3 className='text-2xl font-semibold mb-5 dm-text-primary'>Looking For Captain</h3>
      <div className='flex gap-2 justify-between flex-col items-center'>
-     <img className='h-20 object-contain' src="https://www.pngplay.com/wp-content/uploads/8/Uber-PNG-Photos.png" alt="Vehicle"/>
+     <img className='h-20 object-contain rounded-lg' src={getVehicleImage(props.vehicleType)} alt={getVehicleLabel(props.vehicleType)}/>
      <div className='w-full mt-5 dm-bg-card rounded-2xl border dm-border p-2'>
       <div className='flex items-center gap-4 p-3 border-b dm-border'>
         <i className="text-lg ri-map-pin-2-fill text-rose-500"></i>

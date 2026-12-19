@@ -2,13 +2,7 @@ import React, { useContext, useEffect, useState, useCallback } from 'react';
 import axios from 'axios';
 import { CaptainDataContext } from '../context/CaptainContext';
 import ChangeProfilePictureModal from './ChangeProfilePictureModal';
-
-const VEHICLE_IMAGES = {
-  car: 'https://www.pngplay.com/wp-content/uploads/8/Uber-PNG-Photos.png',
-  moto: 'https://www.uber-assets.com/image/upload/f_auto,q_auto:eco,c_fill,h_368,w_552/v1648177797/assets/fc/ddecaa-2eee-48fe-87f0-614aa7cee7d3/original/Uber_Moto_312x208_pixels_Mobile.png',
-  motorcycle: 'https://www.uber-assets.com/image/upload/f_auto,q_auto:eco,c_fill,h_368,w_552/v1648177797/assets/fc/ddecaa-2eee-48fe-87f0-614aa7cee7d3/original/Uber_Moto_312x208_pixels_Mobile.png',
-  auto: 'https://www.uber-assets.com/image/upload/f_auto,q_auto:eco,c_fill,h_368,w_552/v1648431773/assets/1d/db8c56-0204-4ce4-81ce-56a11a07fe98/original/Uber_Auto_558x372_pixels_Desktop.png',
-};
+import { getVehicleImage } from '../utils/vehicleImages';
 
 const CaptainDetails = () => {
   const { captain, setCaptain } = useContext(CaptainDataContext);
@@ -73,7 +67,7 @@ const CaptainDetails = () => {
 
   const vehicle = captain?.vehicle;
   const vehicleType = vehicle?.vehicleType?.toLowerCase() || 'car';
-  const vehicleImage = VEHICLE_IMAGES[vehicleType] || VEHICLE_IMAGES.car;
+  const vehicleImage = getVehicleImage(vehicleType);
   const captainFullName = captain?.fullname
     ? `${captain.fullname.firstname || ''} ${captain.fullname.lastname || ''}`.trim()
     : 'Captain';

@@ -4,6 +4,7 @@ import { SocketContext } from '../context/SocketContext'
 import LiveTracking from '../components/LiveTracking'
 import DarkModeToggle from '../components/DarkModeToggle'
 import RateCaptainModal from '../components/RateCaptainModal'
+import { getVehicleImage, getVehicleLabel } from '../utils/vehicleImages'
 
 const Riding = () => {
   const location = useLocation()
@@ -78,7 +79,11 @@ const Riding = () => {
       <div className='h-1/2 p-5 flex flex-col justify-between overflow-y-auto dm-panel rounded-t-3xl shadow-2xl relative z-10 -mt-6 border-t dm-border'>
         <div>
           <div className='flex items-center justify-between pb-4 border-b dm-border'>
-            <img className='h-14 object-contain' src="https://swyft.pl/wp-content/uploads/2023/05/how-many-people-can-a-uberx-take.jpg" alt="Vehicle" />
+            <img
+              className='h-14 w-20 object-contain rounded-lg'
+              src={getVehicleImage(captain?.vehicle?.vehicleType || currentRide?.vehicleType)}
+              alt={getVehicleLabel(captain?.vehicle?.vehicleType || currentRide?.vehicleType)}
+            />
             <div className='text-right'>
               <h2 className='text-lg font-bold dm-text-primary capitalize'>{captainName} {captain?.fullname?.lastname || ''}</h2>
               <div className='flex items-center justify-end gap-1.5 mt-1'>

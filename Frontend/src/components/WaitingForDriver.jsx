@@ -1,6 +1,9 @@
 import React from 'react'
+import { getVehicleImage, getVehicleLabel } from '../utils/vehicleImages'
 
 const WaitingforDriver = (props) => {
+  const vehicleType = props.ride?.captain?.vehicle?.vehicleType || props.ride?.vehicleType
+
   return (
     <div>
     <h5 className='p-1 text-center w-[93%] absolute top-0 cursor-pointer' onClick={()=>{
@@ -12,7 +15,7 @@ const WaitingforDriver = (props) => {
     }}><i className="text-3xl dm-text-muted ri-arrow-down-double-line"></i></h5>
     
       <div className='flex items-center justify-between'>
-      <img className='h-12 object-contain' src="https://swyft.pl/wp-content/uploads/2023/05/how-many-people-can-a-uberx-take.jpg" alt="Vehicle" />
+      <img className='h-14 w-20 object-contain rounded-lg' src={getVehicleImage(vehicleType)} alt={getVehicleLabel(vehicleType)} />
       <div className='text-right'>
       <h2 className='text-lg font-bold capitalize dm-text-primary'>{props.ride?.captain?.fullname ? `${props.ride.captain.fullname.firstname || ''} ${props.ride.captain.fullname.lastname || ''}`.trim() : 'Captain'}</h2>
       <div className='flex items-center justify-end gap-1.5 my-0.5'>
