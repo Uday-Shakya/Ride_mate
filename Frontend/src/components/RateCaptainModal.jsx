@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 
 const COMPLIMENT_TAGS = [
@@ -26,6 +26,17 @@ const RateCaptainModal = ({ ride, isOpen, onClose, onRated }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+
+  useEffect(() => {
+    if (isOpen) {
+      setRating(ride?.rating || 5);
+      setHoverRating(0);
+      setSelectedTags([]);
+      setComment('');
+      setIsSubmitted(false);
+      setErrorMessage('');
+    }
+  }, [isOpen, ride?._id, ride?.rating]);
 
   if (!isOpen) return null;
 

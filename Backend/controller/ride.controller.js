@@ -197,18 +197,19 @@ module.exports.rateCaptain = async (req, res) => {
 
 module.exports.getLatestUnratedRide = async (req, res) => {
     try {
-        const ride = await rideModel.findOne({
+        const latestCompletedRide = await rideModel.findOne({
             user: req.user._id,
-            captain: { $exists: true, $ne: null },
-            $or: [
-                { rating: { $exists: false } },
-                { rating: null }
-            ]
+            status: 'completed',
+            captain: { $exists: true, $ne: null }
         })
         .sort({ _id: -1 })
         .populate('captain');
 
-        return res.status(200).json(ride);
+        if (!latestCompletedRide || latestCompletedRide.rating != null) {
+            return res.status(200).json(null);
+        }
+
+        return res.status(200).json(latestCompletedRide);
     } catch (err) {
         console.error('Error getting latest unrated ride:', err);
         return res.status(500).json({ message: err.message });

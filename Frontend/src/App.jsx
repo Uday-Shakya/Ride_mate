@@ -34,7 +34,8 @@ const App = () => {
         <Route path="/captain-login" element={< Captainlogin />} />
         <Route path="/Captain-signup" element={< CaptainSignup />} />
         <Route path="/home" element={<UserProtectedWrapper> < Home /></UserProtectedWrapper>} />
-        <Route path="/settings" element={<UserProtectedWrapper><UserSettings /></UserProtectedWrapper>} />
+        <Route path="/profile" element={<UserProtectedWrapper><UserSettings initialView="menu" /></UserProtectedWrapper>} />
+        <Route path="/settings" element={<UserProtectedWrapper><UserSettings initialView="settings" /></UserProtectedWrapper>} />
 
         <Route path='/user/logout' element={<UserProtectedWrapper> < UserLogout /></UserProtectedWrapper>} />
         <Route path='/captain-home' element={<CaptainProtectWrapper> < CaptainHome /></CaptainProtectWrapper>

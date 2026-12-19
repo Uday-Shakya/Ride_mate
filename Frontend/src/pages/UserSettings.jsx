@@ -2,7 +2,6 @@ import React, { useContext, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import axios from 'axios'
 import { UserDataContext } from '../context/UserContext'
-import RideMate_Logo from '../assets/RideMate_Logo.png'
 import DarkModeToggle from '../components/DarkModeToggle'
 import RateCaptainModal from '../components/RateCaptainModal'
 import { getVehicleImage, getVehicleLabel } from '../utils/vehicleImages'
@@ -15,10 +14,39 @@ const STATUS_BADGES = {
   cancelled: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30',
 }
 
-const UserSettings = () => {
+const MENU_ITEMS = [
+  { id: 'help', label: 'Help', icon: 'ri-question-line' },
+  { id: 'payment', label: 'Payment', icon: 'ri-bank-card-line' },
+  { id: 'rides', label: 'My Rides', icon: 'ri-history-line' },
+  { id: 'safety', label: 'Safety', icon: 'ri-shield-check-line' },
+  { id: 'refer', label: 'Refer and Earn', subtitle: 'Get ₹50', icon: 'ri-gift-line' },
+  { id: 'rewards', label: 'My Rewards', icon: 'ri-award-line' },
+  { id: 'pass', label: 'Power Pass', icon: 'ri-ticket-2-line' },
+  { id: 'coins', label: 'RideMate Coins', icon: 'ri-coin-line' },
+  { id: 'notifications', label: 'Notifications', icon: 'ri-notification-3-line' },
+  { id: 'claims', label: 'Claims', icon: 'ri-shield-line' },
+  { id: 'settings', label: 'Settings', icon: 'ri-settings-3-line' },
+]
+
+const SUBVIEW_TITLES = {
+  'edit-profile': 'Edit Profile',
+  settings: 'Account Settings',
+  rides: 'My Rides',
+  help: 'Help & Support',
+  payment: 'Payment Methods',
+  safety: 'Safety Toolkit',
+  refer: 'Refer and Earn',
+  rewards: 'My Rewards',
+  pass: 'Power Pass',
+  coins: 'RideMate Coins',
+  notifications: 'Notifications',
+  claims: 'Ride Claims & Coverage',
+}
+
+const UserSettings = ({ initialView = 'menu' }) => {
   const { user, setUser } = useContext(UserDataContext)
 
-  const [activeTab, setActiveTab] = useState('profile')
+  const [activeView, setActiveView] = useState(initialView)
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
@@ -35,6 +63,15 @@ const UserSettings = () => {
   const [statusFilter, setStatusFilter] = useState('all')
   const [ratingRide, setRatingRide] = useState(null)
   const [showRatingModal, setShowRatingModal] = useState(false)
+
+  const [defaultPayment, setDefaultPayment] = useState(() => localStorage.getItem('ridemate_default_payment') || 'upi')
+  const [notifyRideUpdates, setNotifyRideUpdates] = useState(() => localStorage.getItem('ridemate_notify_rides') !== 'false')
+  const [notifyOffers, setNotifyOffers] = useState(() => localStorage.getItem('ridemate_notify_offers') !== 'false')
+  const [copiedReferral, setCopiedReferral] = useState(false)
+
+  useEffect(() => {
+    setActiveView(initialView)
+  }, [initialView])
 
   useEffect(() => {
     setFirstName(user?.fullname?.firstname || user?.fullName?.firstName || '')
@@ -142,231 +179,341 @@ const UserSettings = () => {
     return rides.filter((item) => (item.status || 'pending').toLowerCase() === statusFilter)
   }, [rides, statusFilter])
 
-  const initials = `${(firstName || 'U').charAt(0)}${(lastName || '').charAt(0)}`.toUpperCase()
+  const completedRidesCount = useMemo(
+    () => rides.filter((r) => (r.status || '').toLowerCase() === 'completed').length,
+    [rides]
+  )
+
   const displayName = `${firstName || 'Rider'} ${lastName || ''}`.trim()
+  const referralCode = `RIDE${(firstName || 'MATE').slice(0, 4).toUpperCase()}50`
+
+  const handleCopyReferral = async () => {
+    try {
+      await navigator.clipboard.writeText(referralCode)
+      setCopiedReferral(true)
+      setTimeout(() => setCopiedReferral(false), 2000)
+    } catch { /* ignore clipboard failure */ }
+  }
+
+  const handlePaymentSelect = (method) => {
+    setDefaultPayment(method)
+    localStorage.setItem('ridemate_default_payment', method)
+  }
 
   return (
-    <div className='min-h-screen dm-bg-page pb-10'>
+    <div className='min-h-screen dm-bg-page pb-24'>
       {/* Top Bar */}
-      <header className='sticky top-0 z-20 dm-bg-surface/95 backdrop-blur border-b dm-border px-4 py-3'>
-        <div className='max-w-2xl mx-auto flex items-center justify-between gap-3'>
-          <div className='flex items-center gap-3'>
-            <Link
-              to='/home'
-              className='w-9 h-9 rounded-full dm-bg-card border dm-border flex items-center justify-center dm-text-primary hover:opacity-80'
-              title='Back to Home'
-            >
-              <i className='ri-arrow-left-line text-lg' />
-            </Link>
-            <img className='w-16' src={RideMate_Logo} alt='RideMate' />
-          </div>
+      <header className='sticky top-0 z-20 dm-bg-page/95 backdrop-blur px-4 pt-4 pb-3 border-b dm-border'>
+        <div className='max-w-lg mx-auto flex items-center justify-between gap-3'>
+          {activeView === 'menu' ? (
+            <h1 className='text-2xl font-extrabold dm-text-primary tracking-tight'>Profile</h1>
+          ) : (
+            <div className='flex items-center gap-3'>
+              <button
+                type='button'
+                onClick={() => {
+                  setActiveView('menu')
+                  setProfileError('')
+                  setProfileSuccess('')
+                }}
+                className='w-9 h-9 rounded-full dm-bg-card border dm-border flex items-center justify-center dm-text-primary hover:opacity-80'
+                aria-label='Back to Profile'
+              >
+                <i className='ri-arrow-left-line text-lg' />
+              </button>
+              <h1 className='text-lg font-bold dm-text-primary'>
+                {SUBVIEW_TITLES[activeView] || 'Profile'}
+              </h1>
+            </div>
+          )}
 
           <div className='flex items-center gap-2'>
             <div className='dm-toggle-pill rounded-full px-2.5 py-1 border dm-border'>
               <DarkModeToggle />
             </div>
             <Link
-              to='/user/logout'
-              className='px-3 py-1.5 rounded-full bg-rose-500/10 text-rose-500 border border-rose-500/30 text-xs font-bold flex items-center gap-1 hover:bg-rose-500/20'
+              to='/home'
+              className='w-9 h-9 rounded-full dm-bg-card border dm-border flex items-center justify-center dm-text-primary hover:opacity-80'
+              title='Back to Ride Map'
+              aria-label='Home'
             >
-              <i className='ri-logout-box-r-line' />
-              <span>Logout</span>
+              <i className='ri-home-5-line text-base' />
             </Link>
           </div>
         </div>
       </header>
 
-      <main className='max-w-2xl mx-auto px-4 pt-5 space-y-5'>
-        {/* Profile Summary Card */}
-        <section className='dm-bg-surface rounded-2xl border dm-border p-4 flex items-center justify-between gap-3 shadow-sm'>
-          <div className='flex items-center gap-3.5 min-w-0'>
-            <div className='w-12 h-12 rounded-2xl bg-[#0d6e7b] text-white font-bold text-lg flex items-center justify-center shrink-0'>
-              {initials}
-            </div>
-            <div className='min-w-0'>
-              <h1 className='text-lg font-bold dm-text-primary truncate capitalize'>
-                {displayName}
-              </h1>
-              <p className='text-xs dm-text-muted truncate'>{email || 'No email loaded'}</p>
-            </div>
-          </div>
-
-          <div className='text-right shrink-0'>
-            <span className='text-[11px] font-semibold dm-text-muted block'>Total Rides</span>
-            <span className='text-lg font-extrabold dm-text-primary'>{rides.length}</span>
-          </div>
-        </section>
-
-        {/* Tabs */}
-        <div className='grid grid-cols-2 gap-2 p-1 rounded-xl dm-bg-surface border dm-border'>
-          <button
-            type='button'
-            onClick={() => setActiveTab('profile')}
-            className={`py-2.5 px-3 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-colors ${
-              activeTab === 'profile'
-                ? 'dm-btn-primary shadow-sm'
-                : 'dm-text-muted hover:opacity-80'
-            }`}
-          >
-            <i className='ri-user-settings-line' />
-            <span>Account Details</span>
-          </button>
-
-          <button
-            type='button'
-            onClick={() => setActiveTab('rides')}
-            className={`py-2.5 px-3 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-colors ${
-              activeTab === 'rides'
-                ? 'dm-btn-primary shadow-sm'
-                : 'dm-text-muted hover:opacity-80'
-            }`}
-          >
-            <i className='ri-history-line' />
-            <span>Previous Rides</span>
-            <span className='text-[11px] px-1.5 py-0.5 rounded-full bg-black/15 dark:bg-white/15'>
-              {rides.length}
-            </span>
-          </button>
-        </div>
-
-        {/* Account Details Tab */}
-        {activeTab === 'profile' && (
-          <section className='dm-bg-surface rounded-2xl border dm-border p-5 space-y-4 shadow-sm'>
-            <div>
-              <h2 className='text-base font-bold dm-text-primary'>Personal Information</h2>
-              <p className='text-xs dm-text-muted mt-0.5'>
-                Update your name, email address, or password.
-              </p>
-            </div>
-
-            {profileError && (
-              <div className='dm-error border px-4 py-2.5 rounded-xl text-xs font-medium'>
-                {profileError}
-              </div>
-            )}
-
-            {profileSuccess && (
-              <div className='bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 px-4 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2'>
-                <i className='ri-checkbox-circle-fill text-base' />
-                <span>{profileSuccess}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleProfileSubmit} className='space-y-4'>
-              <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
-                <div>
-                  <label className='block text-xs font-semibold dm-text-secondary mb-1.5'>
-                    First Name
-                  </label>
-                  <input
-                    type='text'
-                    required
-                    minLength={3}
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                    placeholder='First name'
-                    className='dm-input w-full rounded-xl px-3.5 py-2.5 border text-sm'
-                  />
-                </div>
-
-                <div>
-                  <label className='block text-xs font-semibold dm-text-secondary mb-1.5'>
-                    Last Name
-                  </label>
-                  <input
-                    type='text'
-                    value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
-                    placeholder='Last name'
-                    className='dm-input w-full rounded-xl px-3.5 py-2.5 border text-sm'
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className='block text-xs font-semibold dm-text-secondary mb-1.5'>
-                  Email Address
-                </label>
-                <input
-                  type='email'
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder='email@example.com'
-                  className='dm-input w-full rounded-xl px-3.5 py-2.5 border text-sm'
-                />
-              </div>
-
-              {/* Password toggle */}
-              <div className='pt-1 border-t dm-border'>
-                <button
-                  type='button'
-                  onClick={() => {
-                    setShowPasswordFields((prev) => !prev)
-                    setCurrentPassword('')
-                    setNewPassword('')
-                  }}
-                  className='text-xs font-semibold text-violet-600 dark:text-violet-400 flex items-center gap-1.5 py-1'
-                >
-                  <i className={showPasswordFields ? 'ri-lock-unlock-line' : 'ri-lock-password-line'} />
-                  <span>{showPasswordFields ? 'Cancel Password Change' : 'Change Password'}</span>
-                </button>
-
-                {showPasswordFields && (
-                  <div className='grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3'>
-                    <div>
-                      <label className='block text-xs font-semibold dm-text-secondary mb-1.5'>
-                        Current Password
-                      </label>
-                      <input
-                        type='password'
-                        value={currentPassword}
-                        onChange={(e) => setCurrentPassword(e.target.value)}
-                        placeholder='Current password'
-                        className='dm-input w-full rounded-xl px-3.5 py-2.5 border text-sm'
-                      />
-                    </div>
-                    <div>
-                      <label className='block text-xs font-semibold dm-text-secondary mb-1.5'>
-                        New Password
-                      </label>
-                      <input
-                        type='password'
-                        minLength={6}
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        placeholder='At least 6 characters'
-                        className='dm-input w-full rounded-xl px-3.5 py-2.5 border text-sm'
-                      />
+      <main className='max-w-lg mx-auto px-4 pt-4'>
+        {/* MAIN RAPIDO-STYLE PROFILE MENU */}
+        {activeView === 'menu' && (
+          <div className='space-y-4'>
+            {/* Elevated Profile & Rating Card */}
+            <section className='dm-bg-surface rounded-2xl border dm-border shadow-md overflow-hidden'>
+              <button
+                type='button'
+                onClick={() => setActiveView('edit-profile')}
+                className='w-full px-4 py-4 flex items-center justify-between gap-3 text-left hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors'
+              >
+                <div className='flex items-center gap-3.5 min-w-0'>
+                  {/* Stylized circular avatar with segmented accent ring */}
+                  <div className='relative w-12 h-12 rounded-full flex items-center justify-center shrink-0 border-2 border-slate-800 dark:border-slate-200 border-t-transparent dark:border-t-transparent rotate-12'>
+                    <div className='w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center -rotate-12'>
+                      <i className='ri-user-fill text-lg text-slate-600 dark:text-slate-300' />
                     </div>
                   </div>
-                )}
-              </div>
+                  <div className='min-w-0'>
+                    <h2 className='text-base font-bold dm-text-primary truncate capitalize'>
+                      {displayName}
+                    </h2>
+                    <p className='text-xs dm-text-muted truncate'>
+                      {email || 'Tap to update your details'}
+                    </p>
+                  </div>
+                </div>
+                <i className='ri-arrow-right-s-line text-xl dm-text-muted shrink-0' />
+              </button>
+
+              <div className='border-t dm-border mx-4' />
 
               <button
-                type='submit'
-                disabled={saving}
-                className='dm-btn-primary disabled:opacity-60 w-full py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer'
+                type='button'
+                onClick={() => setActiveView('rides')}
+                className='w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors'
               >
-                {saving ? (
-                  <>
-                    <i className='ri-loader-4-line animate-spin' />
-                    <span>Saving Changes...</span>
-                  </>
-                ) : (
-                  <>
-                    <i className='ri-save-3-line' />
-                    <span>Save Changes</span>
-                  </>
-                )}
+                <div className='flex items-center gap-3.5'>
+                  <span className='w-7 h-7 flex items-center justify-center'>
+                    <i className='ri-star-fill text-xl text-amber-400' />
+                  </span>
+                  <span className='text-sm font-bold dm-text-primary'>
+                    {user?.rating ? Number(user.rating).toFixed(2) : '5.00'} My Rating
+                  </span>
+                  <span className='text-xs dm-text-muted'>
+                    ({completedRidesCount} {completedRidesCount === 1 ? 'trip' : 'trips'})
+                  </span>
+                </div>
+                <i className='ri-arrow-right-s-line text-xl dm-text-muted shrink-0' />
               </button>
-            </form>
-          </section>
+            </section>
+
+            {/* Menu List */}
+            <section className='dm-bg-surface rounded-2xl border dm-border divide-y dm-border overflow-hidden'>
+              {MENU_ITEMS.map((item) => (
+                <button
+                  key={item.id}
+                  type='button'
+                  onClick={() => setActiveView(item.id)}
+                  className='w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors'
+                >
+                  <div className='flex items-center gap-3.5 min-w-0'>
+                    <i className={`${item.icon} text-xl dm-text-muted shrink-0`} />
+                    <div className='min-w-0'>
+                      <span className='text-sm font-semibold dm-text-primary block'>
+                        {item.label}
+                      </span>
+                      {item.subtitle && (
+                        <span className='text-xs dm-text-muted block'>
+                          {item.subtitle}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className='flex items-center gap-2 shrink-0'>
+                    {item.id === 'rides' && rides.length > 0 && (
+                      <span className='text-[11px] font-bold px-2 py-0.5 rounded-full dm-bg-card dm-text-muted border dm-border'>
+                        {rides.length}
+                      </span>
+                    )}
+                    <i className='ri-arrow-right-s-line text-xl dm-text-muted' />
+                  </div>
+                </button>
+              ))}
+            </section>
+
+            {/* Captain Promo Banner (matching Rapido's "Become a Captain!" card) */}
+            <Link
+              to='/captain-signup'
+              className='block rounded-2xl overflow-hidden border dm-border bg-amber-50/70 dark:bg-amber-500/10 hover:opacity-95 transition-opacity'
+            >
+              <div className='flex items-center justify-between gap-3 p-4'>
+                <div>
+                  <h3 className='text-sm font-bold dm-text-primary'>
+                    Earn money with RideMate
+                  </h3>
+                  <p className='text-xs dm-text-muted mt-0.5'>Become a Captain!</p>
+                </div>
+                <div className='flex items-center gap-2 shrink-0'>
+                  <div className='w-12 h-12 rounded-xl bg-amber-400/25 flex items-center justify-center text-amber-600 dark:text-amber-400 text-2xl'>
+                    <i className='ri-e-bike-2-fill' />
+                  </div>
+                  <i className='ri-arrow-right-s-line text-xl dm-text-muted' />
+                </div>
+              </div>
+            </Link>
+          </div>
         )}
 
-        {/* Previous Rides Tab */}
-        {activeTab === 'rides' && (
-          <section className='space-y-3'>
+        {/* EDIT PROFILE & ACCOUNT SETTINGS VIEW */}
+        {(activeView === 'edit-profile' || activeView === 'settings') && (
+          <div className='space-y-4'>
+            <section className='dm-bg-surface rounded-2xl border dm-border p-5 space-y-4 shadow-sm'>
+              <div>
+                <h2 className='text-base font-bold dm-text-primary'>Personal Information</h2>
+                <p className='text-xs dm-text-muted mt-0.5'>
+                  Update your name, email address, or password.
+                </p>
+              </div>
+
+              {profileError && (
+                <div className='dm-error border px-4 py-2.5 rounded-xl text-xs font-medium'>
+                  {profileError}
+                </div>
+              )}
+
+              {profileSuccess && (
+                <div className='bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 px-4 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2'>
+                  <i className='ri-checkbox-circle-fill text-base' />
+                  <span>{profileSuccess}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleProfileSubmit} className='space-y-4'>
+                <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
+                  <div>
+                    <label className='block text-xs font-semibold dm-text-secondary mb-1.5'>
+                      First Name
+                    </label>
+                    <input
+                      type='text'
+                      required
+                      minLength={3}
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                      placeholder='First name'
+                      className='dm-input w-full rounded-xl px-3.5 py-2.5 border text-sm'
+                    />
+                  </div>
+
+                  <div>
+                    <label className='block text-xs font-semibold dm-text-secondary mb-1.5'>
+                      Last Name
+                    </label>
+                    <input
+                      type='text'
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                      placeholder='Last name'
+                      className='dm-input w-full rounded-xl px-3.5 py-2.5 border text-sm'
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className='block text-xs font-semibold dm-text-secondary mb-1.5'>
+                    Email Address
+                  </label>
+                  <input
+                    type='email'
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder='email@example.com'
+                    className='dm-input w-full rounded-xl px-3.5 py-2.5 border text-sm'
+                  />
+                </div>
+
+                <div className='pt-1 border-t dm-border'>
+                  <button
+                    type='button'
+                    onClick={() => {
+                      setShowPasswordFields((prev) => !prev)
+                      setCurrentPassword('')
+                      setNewPassword('')
+                    }}
+                    className='text-xs font-semibold text-violet-600 dark:text-violet-400 flex items-center gap-1.5 py-1'
+                  >
+                    <i className={showPasswordFields ? 'ri-lock-unlock-line' : 'ri-lock-password-line'} />
+                    <span>{showPasswordFields ? 'Cancel Password Change' : 'Change Password'}</span>
+                  </button>
+
+                  {showPasswordFields && (
+                    <div className='grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3'>
+                      <div>
+                        <label className='block text-xs font-semibold dm-text-secondary mb-1.5'>
+                          Current Password
+                        </label>
+                        <input
+                          type='password'
+                          value={currentPassword}
+                          onChange={(e) => setCurrentPassword(e.target.value)}
+                          placeholder='Current password'
+                          className='dm-input w-full rounded-xl px-3.5 py-2.5 border text-sm'
+                        />
+                      </div>
+                      <div>
+                        <label className='block text-xs font-semibold dm-text-secondary mb-1.5'>
+                          New Password
+                        </label>
+                        <input
+                          type='password'
+                          minLength={6}
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          placeholder='At least 6 characters'
+                          className='dm-input w-full rounded-xl px-3.5 py-2.5 border text-sm'
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  type='submit'
+                  disabled={saving}
+                  className='dm-btn-primary disabled:opacity-60 w-full py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer'
+                >
+                  {saving ? (
+                    <>
+                      <i className='ri-loader-4-line animate-spin' />
+                      <span>Saving Changes...</span>
+                    </>
+                  ) : (
+                    <>
+                      <i className='ri-save-3-line' />
+                      <span>Save Changes</span>
+                    </>
+                  )}
+                </button>
+              </form>
+            </section>
+
+            {/* Preferences & Logout */}
+            <section className='dm-bg-surface rounded-2xl border dm-border divide-y dm-border overflow-hidden'>
+              <div className='px-4 py-3.5 flex items-center justify-between'>
+                <div className='flex items-center gap-3'>
+                  <i className='ri-contrast-2-line text-xl dm-text-muted' />
+                  <span className='text-sm font-semibold dm-text-primary'>Appearance</span>
+                </div>
+                <DarkModeToggle />
+              </div>
+
+              <Link
+                to='/user/logout'
+                className='px-4 py-3.5 flex items-center justify-between text-rose-500 hover:bg-rose-500/5 transition-colors'
+              >
+                <div className='flex items-center gap-3'>
+                  <i className='ri-logout-box-r-line text-xl' />
+                  <span className='text-sm font-semibold'>Logout</span>
+                </div>
+                <i className='ri-arrow-right-s-line text-xl' />
+              </Link>
+            </section>
+          </div>
+        )}
+
+        {/* PREVIOUS RIDES VIEW */}
+        {activeView === 'rides' && (
+          <div className='space-y-3'>
             <div className='flex items-center justify-between gap-2 flex-wrap'>
               <div className='flex items-center gap-1.5 overflow-x-auto pb-1'>
                 {['all', 'completed', 'ongoing', 'pending', 'cancelled'].map((status) => (
@@ -540,9 +687,236 @@ const UserSettings = () => {
                 })}
               </div>
             )}
+          </div>
+        )}
+
+        {/* HELP VIEW */}
+        {activeView === 'help' && (
+          <section className='dm-bg-surface rounded-2xl border dm-border p-5 space-y-4'>
+            <h2 className='text-base font-bold dm-text-primary'>How can we help?</h2>
+            <div className='space-y-2.5 text-xs'>
+              <div className='p-3.5 rounded-xl dm-bg-card border dm-border'>
+                <p className='font-bold dm-text-primary'>Fare & Payment Questions</p>
+                <p className='dm-text-muted mt-1'>
+                  Fares are calculated upfront based on distance and vehicle type. You can pay via UPI or Cash after your ride ends.
+                </p>
+              </div>
+              <div className='p-3.5 rounded-xl dm-bg-card border dm-border'>
+                <p className='font-bold dm-text-primary'>Lost Item or Trip Issue</p>
+                <p className='dm-text-muted mt-1'>
+                  Check captain and vehicle details in <strong>My Rides</strong> or email support at <strong>support@ridemate.app</strong>.
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* PAYMENT VIEW */}
+        {activeView === 'payment' && (
+          <section className='dm-bg-surface rounded-2xl border dm-border p-5 space-y-3'>
+            <h2 className='text-base font-bold dm-text-primary'>Preferred Payment Method</h2>
+            {[
+              { id: 'upi', label: 'UPI (QR / App)', desc: 'Pay directly via any UPI app after the ride', icon: 'ri-qr-code-line' },
+              { id: 'cash', label: 'Cash', desc: 'Pay cash directly to the captain', icon: 'ri-money-rupee-circle-line' },
+            ].map((option) => (
+              <button
+                key={option.id}
+                type='button'
+                onClick={() => handlePaymentSelect(option.id)}
+                className={`w-full p-3.5 rounded-xl border text-left flex items-center justify-between gap-3 ${
+                  defaultPayment === option.id
+                    ? 'border-emerald-500 bg-emerald-500/10'
+                    : 'dm-border dm-bg-card'
+                }`}
+              >
+                <div className='flex items-center gap-3'>
+                  <i className={`${option.icon} text-xl dm-text-primary`} />
+                  <div>
+                    <p className='text-sm font-bold dm-text-primary'>{option.label}</p>
+                    <p className='text-xs dm-text-muted'>{option.desc}</p>
+                  </div>
+                </div>
+                {defaultPayment === option.id && (
+                  <i className='ri-checkbox-circle-fill text-xl text-emerald-500' />
+                )}
+              </button>
+            ))}
+          </section>
+        )}
+
+        {/* SAFETY VIEW */}
+        {activeView === 'safety' && (
+          <section className='dm-bg-surface rounded-2xl border dm-border p-5 space-y-3'>
+            <h2 className='text-base font-bold dm-text-primary'>Your Ride Safety</h2>
+            <div className='p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-between gap-3'>
+              <div>
+                <p className='text-sm font-bold text-rose-600 dark:text-rose-400'>Emergency Helpline</p>
+                <p className='text-xs dm-text-muted'>24/7 police & emergency assistance</p>
+              </div>
+              <a
+                href='tel:112'
+                className='px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold shrink-0'
+              >
+                Call 112
+              </a>
+            </div>
+            <div className='p-3.5 rounded-xl dm-bg-card border dm-border text-xs space-y-1.5'>
+              <p className='font-bold dm-text-primary'>Verified OTP Ride Start</p>
+              <p className='dm-text-muted'>
+                Every trip begins only after you share your unique 6-digit OTP with your Captain and verify their vehicle plate.
+              </p>
+            </div>
+          </section>
+        )}
+
+        {/* REFER AND EARN VIEW */}
+        {activeView === 'refer' && (
+          <section className='dm-bg-surface rounded-2xl border dm-border p-5 space-y-4 text-center'>
+            <div className='w-14 h-14 mx-auto rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center text-3xl'>
+              <i className='ri-gift-2-fill' />
+            </div>
+            <div>
+              <h2 className='text-base font-bold dm-text-primary'>Invite Friends, Get ₹50</h2>
+              <p className='text-xs dm-text-muted mt-1'>
+                Share your RideMate referral code with friends for savings on their first trip.
+              </p>
+            </div>
+            <div className='p-3 rounded-xl dm-bg-card border dm-border flex items-center justify-between gap-2'>
+              <span className='font-mono font-bold text-sm dm-text-primary tracking-wider'>
+                {referralCode}
+              </span>
+              <button
+                type='button'
+                onClick={handleCopyReferral}
+                className='px-3 py-1.5 rounded-lg dm-btn-primary text-xs font-semibold'
+              >
+                {copiedReferral ? 'Copied!' : 'Copy Code'}
+              </button>
+            </div>
+          </section>
+        )}
+
+        {/* NOTIFICATIONS VIEW */}
+        {activeView === 'notifications' && (
+          <section className='dm-bg-surface rounded-2xl border dm-border divide-y dm-border'>
+            <div className='p-4 flex items-center justify-between gap-3'>
+              <div>
+                <p className='text-sm font-bold dm-text-primary'>Ride Status Updates</p>
+                <p className='text-xs dm-text-muted'>Captain arrival, OTP & trip completion alerts</p>
+              </div>
+              <input
+                type='checkbox'
+                checked={notifyRideUpdates}
+                onChange={(e) => {
+                  setNotifyRideUpdates(e.target.checked)
+                  localStorage.setItem('ridemate_notify_rides', String(e.target.checked))
+                }}
+                className='w-5 h-5 accent-[#0d6e7b]'
+              />
+            </div>
+            <div className='p-4 flex items-center justify-between gap-3'>
+              <div>
+                <p className='text-sm font-bold dm-text-primary'>Offers & Rewards</p>
+                <p className='text-xs dm-text-muted'>Promo passes, discounts & RideMate Coins updates</p>
+              </div>
+              <input
+                type='checkbox'
+                checked={notifyOffers}
+                onChange={(e) => {
+                  setNotifyOffers(e.target.checked)
+                  localStorage.setItem('ridemate_notify_offers', String(e.target.checked))
+                }}
+                className='w-5 h-5 accent-[#0d6e7b]'
+              />
+            </div>
+          </section>
+        )}
+
+        {/* REWARDS / POWER PASS / COINS / CLAIMS INFO VIEWS */}
+        {(activeView === 'rewards' || activeView === 'pass' || activeView === 'coins' || activeView === 'claims') && (
+          <section className='dm-bg-surface rounded-2xl border dm-border p-6 text-center space-y-3'>
+            <div className='w-14 h-14 mx-auto rounded-2xl dm-bg-card border dm-border flex items-center justify-center text-2xl text-amber-500'>
+              <i
+                className={
+                  activeView === 'rewards'
+                    ? 'ri-award-fill'
+                    : activeView === 'pass'
+                    ? 'ri-ticket-2-fill'
+                    : activeView === 'coins'
+                    ? 'ri-coin-fill'
+                    : 'ri-shield-check-fill'
+                }
+              />
+            </div>
+            <h2 className='text-base font-bold dm-text-primary'>
+              {SUBVIEW_TITLES[activeView]}
+            </h2>
+            <p className='text-xs dm-text-muted max-w-xs mx-auto'>
+              {activeView === 'coins'
+                ? `You have ${completedRidesCount * 10} RideMate Coins earned from ${completedRidesCount} completed rides.`
+                : activeView === 'claims'
+                ? 'All completed RideMate trips are logged in My Rides with captain and fare details for support claims.'
+                : activeView === 'pass'
+                ? 'RideMate Power Pass gives daily commuters discounted Auto and Moto fares. Check back as new city passes roll out.'
+                : 'Complete rides and refer friends to unlock RideMate rewards and fare discounts.'}
+            </p>
           </section>
         )}
       </main>
+
+      {/* Rapido-style Fixed Bottom Navigation Bar */}
+      <nav className='fixed bottom-0 inset-x-0 z-20 dm-bg-surface/95 backdrop-blur border-t dm-border'>
+        <div className='max-w-lg mx-auto grid grid-cols-4 py-2'>
+          <Link
+            to='/home'
+            className='flex flex-col items-center justify-center gap-0.5 text-xs dm-text-muted hover:opacity-80'
+          >
+            <i className='ri-send-plane-line text-lg' />
+            <span className='font-medium'>Ride</span>
+          </Link>
+
+          <button
+            type='button'
+            onClick={() => setActiveView('rides')}
+            className={`flex flex-col items-center justify-center gap-0.5 text-xs ${
+              activeView === 'rides' ? 'dm-text-primary font-bold' : 'dm-text-muted font-medium'
+            }`}
+          >
+            <i className={activeView === 'rides' ? 'ri-history-fill text-lg' : 'ri-history-line text-lg'} />
+            <span>My Rides</span>
+          </button>
+
+          <button
+            type='button'
+            onClick={() => setActiveView('settings')}
+            className={`flex flex-col items-center justify-center gap-0.5 text-xs ${
+              activeView === 'settings' || activeView === 'edit-profile'
+                ? 'dm-text-primary font-bold'
+                : 'dm-text-muted font-medium'
+            }`}
+          >
+            <i
+              className={
+                activeView === 'settings' || activeView === 'edit-profile'
+                  ? 'ri-settings-3-fill text-lg'
+                  : 'ri-settings-3-line text-lg'
+              }
+            />
+            <span>Settings</span>
+          </button>
+
+          <button
+            type='button'
+            onClick={() => setActiveView('menu')}
+            className={`flex flex-col items-center justify-center gap-0.5 text-xs ${
+              activeView === 'menu' ? 'dm-text-primary font-bold' : 'dm-text-muted font-medium'
+            }`}
+          >
+            <i className={activeView === 'menu' ? 'ri-user-3-fill text-lg' : 'ri-user-3-line text-lg'} />
+            <span>Profile</span>
+          </button>
+        </div>
+      </nav>
 
       <RateCaptainModal
         ride={ratingRide}

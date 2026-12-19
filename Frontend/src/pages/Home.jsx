@@ -57,6 +57,28 @@ const Home = () => {
     return () => { socket.off('connect', emitJoin); };
   }, [user, socket]);
 
+  const DISMISSED_KEY = 'ridemate_dismissed_rating_rides';
+
+  const getDismissedIds = () => {
+    try {
+      const raw = localStorage.getItem(DISMISSED_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const dismissRatingPrompt = (rideId) => {
+    if (rideId) {
+      const next = Array.from(new Set([...getDismissedIds(), rideId])).slice(-20);
+      try {
+        localStorage.setItem(DISMISSED_KEY, JSON.stringify(next));
+      } catch { /* ignore storage error */ }
+    }
+    setUnratedRide(null);
+  };
+
   const fetchLatestUnratedRide = async () => {
     try {
       const token = localStorage.getItem("token");
@@ -65,8 +87,9 @@ const Home = () => {
         `${import.meta.env.VITE_BASE_URL}/rides/latest-unrated`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      if (response.data && response.data._id) {
-        setUnratedRide(response.data);
+      const candidate = response.data;
+      if (candidate && candidate._id && !candidate.rating && !getDismissedIds().includes(candidate._id)) {
+        setUnratedRide(candidate);
       } else {
         setUnratedRide(null);
       }
@@ -186,12 +209,12 @@ const Home = () => {
         </button>
 
         <Link
-          to="/settings"
+          to="/profile"
           className="dm-icon-btn w-9 h-9 rounded-full border dm-border shadow-lg flex items-center justify-center hover:scale-105 active:scale-95 transition-all"
-          title="Account Settings & Previous Rides"
-          aria-label="Settings"
+          title="Profile & Settings"
+          aria-label="Profile"
         >
-          <i className="ri-settings-3-line text-base"></i>
+          <i className="ri-user-3-line text-base"></i>
         </Link>
 
         <div className="dm-toggle-pill backdrop-blur-sm rounded-full px-3 py-1.5 shadow-lg">
@@ -200,7 +223,7 @@ const Home = () => {
       </div>
 
       {/* Floating Unrated Ride Alert Banner */}
-      {unratedRide && (
+      {unratedRide && !panelOpen && !vehiclePanel && !confirmRidePanel && !vehicleFound && !waitingForDriver && (
         <div className="fixed top-16 left-4 right-4 z-30 max-w-md mx-auto dm-modal p-3.5 rounded-2xl shadow-2xl border border-amber-500/40 flex items-center justify-between animate-slide-down">
           <div className="flex items-center gap-3 overflow-hidden">
             <div className="w-10 h-10 rounded-xl bg-amber-400/20 text-amber-400 flex items-center justify-center text-xl shrink-0">
@@ -224,7 +247,7 @@ const Home = () => {
               Rate Now
             </button>
             <button
-              onClick={() => setUnratedRide(null)}
+              onClick={() => dismissRatingPrompt(unratedRide._id)}
               className="w-7 h-7 rounded-full dm-bg-card dm-text-muted hover:opacity-80 flex items-center justify-center text-sm"
               title="Dismiss"
             >
@@ -275,10 +298,16 @@ const Home = () => {
         isOpen={showRatingModal}
         onClose={() => {
           setShowRatingModal(false);
-          fetchLatestUnratedRide();
+          if (ratingRide?._id && ratingRide._id === unratedRide?._id) {
+            dismissRatingPrompt(ratingRide._id);
+          }
         }}
         onRated={() => {
-          fetchLatestUnratedRide();
+          if (ratingRide?._id) {
+            dismissRatingPrompt(ratingRide._id);
+          } else {
+            setUnratedRide(null);
+          }
         }}
       />
 
