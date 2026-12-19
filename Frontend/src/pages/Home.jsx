@@ -11,7 +11,7 @@ import WaitingforDriver from "../components/WaitingForDriver";
 import { SocketContext } from "../context/SocketContext";
 import { useContext, useEffect } from "react";
 import { UserDataContext } from "../context/UserContext";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import LiveTracking from "../components/LiveTracking";
 import RideMate_Logo from '../assets/RideMate_Logo.png'
 import DarkModeToggle from "../components/DarkModeToggle";
@@ -108,7 +108,7 @@ const Home = () => {
     try {
       const response = await axios.get(`${import.meta.env.VITE_BASE_URL}/maps/get-suggestions`, { params: { input: e.target.value }, headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } });
       setPickupSuggestions(response.data);
-    } catch {}
+    } catch { /* ignore suggestion lookup error */ }
   };
 
   const handleDestinationChange = async (e) => {
@@ -116,7 +116,7 @@ const Home = () => {
     try {
       const response = await axios.get(`${import.meta.env.VITE_BASE_URL}/maps/get-suggestions`, { params: { input: e.target.value }, headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } });
       setDestinationSuggestions(response.data);
-    } catch {}
+    } catch { /* ignore suggestion lookup error */ }
   };
 
   const submitHandler = (e) => { e.preventDefault() };
@@ -184,6 +184,15 @@ const Home = () => {
           <i className="ri-star-smile-fill text-amber-400 text-sm"></i>
           <span>Rate Captain</span>
         </button>
+
+        <Link
+          to="/settings"
+          className="dm-icon-btn w-9 h-9 rounded-full border dm-border shadow-lg flex items-center justify-center hover:scale-105 active:scale-95 transition-all"
+          title="Account Settings & Previous Rides"
+          aria-label="Settings"
+        >
+          <i className="ri-settings-3-line text-base"></i>
+        </Link>
 
         <div className="dm-toggle-pill backdrop-blur-sm rounded-full px-3 py-1.5 shadow-lg">
           <DarkModeToggle />

@@ -17,7 +17,17 @@ router.post('/login', [
 ],
 userController.loginUser
 )
+const profileUpdateValidators = [
+    body('email').isEmail().withMessage('Invalid Email'),
+    body('fullname.firstname').isLength({ min: 3 }).withMessage('First Name must be at least 3 characters long'),
+    body('fullname.lastname').optional({ checkFalsy: true }).isLength({ min: 3 }).withMessage('Last Name must be at least 3 characters long'),
+    body('newPassword').optional({ checkFalsy: true }).isLength({ min: 6 }).withMessage('New password must be at least 6 characters long'),
+    body('currentPassword').optional({ checkFalsy: true }).isString().withMessage('Invalid current password'),
+];
+
 router.get('/profile', authMiddleware.authUser, userController.getUserProfile)
+router.patch('/profile', authMiddleware.authUser, profileUpdateValidators, userController.updateUserProfile)
+router.put('/profile', authMiddleware.authUser, profileUpdateValidators, userController.updateUserProfile)
 router.get('/logout', authMiddleware.authUser, userController.logoutUser)
 
 module.exports = router;

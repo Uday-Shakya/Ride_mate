@@ -14,6 +14,7 @@ import CaptainLogout from './pages/CaptainLogout'
 import Riding from './pages/Riding'
 import CaptainRiding from './pages/CaptainRiding'
 import CaptainPayment from './pages/CaptainPayment'
+import UserSettings from './pages/UserSettings'
 import 'remixicon/fonts/remixicon.css'
 
 const App = () => {
@@ -33,6 +34,7 @@ const App = () => {
         <Route path="/captain-login" element={< Captainlogin />} />
         <Route path="/Captain-signup" element={< CaptainSignup />} />
         <Route path="/home" element={<UserProtectedWrapper> < Home /></UserProtectedWrapper>} />
+        <Route path="/settings" element={<UserProtectedWrapper><UserSettings /></UserProtectedWrapper>} />
 
         <Route path='/user/logout' element={<UserProtectedWrapper> < UserLogout /></UserProtectedWrapper>} />
         <Route path='/captain-home' element={<CaptainProtectWrapper> < CaptainHome /></CaptainProtectWrapper>

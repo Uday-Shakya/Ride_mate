@@ -217,13 +217,19 @@ module.exports.getLatestUnratedRide = async (req, res) => {
 
 module.exports.getUserRides = async (req, res) => {
     try {
-        const rides = await rideModel.find({
-            user: req.user._id,
-            captain: { $exists: true, $ne: null }
-        })
-        .sort({ _id: -1 })
-        .limit(10)
-        .populate('captain');
+        const includeAll = req.query.includeAll === 'true';
+        const parsedLimit = parseInt(req.query.limit, 10);
+        const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 50) : (includeAll ? 50 : 10);
+
+        const filter = { user: req.user._id };
+        if (!includeAll) {
+            filter.captain = { $exists: true, $ne: null };
+        }
+
+        const rides = await rideModel.find(filter)
+            .sort({ _id: -1 })
+            .limit(limit)
+            .populate('captain');
 
         return res.status(200).json(rides);
     } catch (err) {

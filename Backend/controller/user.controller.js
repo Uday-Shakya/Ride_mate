@@ -79,6 +79,74 @@ module.exports.getUserProfile = async (req, res, next) => {
     res.status(200).json(req.user);
 
 }
+
+module.exports.updateUserProfile = async (req, res, next) => {
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({ errors: errors.array() });
+        }
+
+        if (!req.user?._id) {
+            return res.status(401).json({ message: 'Unauthorized' });
+        }
+
+        const user = await userModel.findById(req.user._id).select('+password');
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        const { fullname, email, currentPassword, newPassword } = req.body;
+        const normalizedEmail = email.trim().toLowerCase();
+
+        if (normalizedEmail !== user.email.toLowerCase()) {
+            const existingUser = await userModel.findOne({
+                email: normalizedEmail,
+                _id: { $ne: user._id }
+            });
+            if (existingUser) {
+                return res.status(400).json({ message: 'Email is already in use' });
+            }
+            user.email = normalizedEmail;
+        }
+
+        user.fullname.firstname = fullname.firstname.trim();
+        if (typeof fullname.lastname === 'string') {
+            const trimmedLast = fullname.lastname.trim();
+            user.fullname.lastname = trimmedLast || undefined;
+        }
+
+        if (newPassword) {
+            if (!currentPassword) {
+                return res.status(400).json({ message: 'Current password is required to set a new password' });
+            }
+            const isMatch = await user.comparePassword(currentPassword);
+            if (!isMatch) {
+                return res.status(400).json({ message: 'Current password is incorrect' });
+            }
+            user.password = await userModel.hashPassword(newPassword);
+        }
+
+        await user.save();
+
+        const safeUser = user.toObject();
+        delete safeUser.password;
+
+        return res.status(200).json({
+            message: 'Profile updated successfully',
+            user: safeUser
+        });
+    } catch (err) {
+        if (err.code === 11000) {
+            return res.status(400).json({ message: 'Email is already in use' });
+        }
+        if (err.name === 'ValidationError') {
+            const messages = Object.values(err.errors).map((e) => e.message);
+            return res.status(400).json({ message: messages.join(', ') });
+        }
+        return next(err);
+    }
+}
 module.exports.logoutUser = async (req, res, next) => {
     try {
         res.clearCookie('token');
