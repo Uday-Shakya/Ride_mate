@@ -1,5 +1,5 @@
 import React from 'react'
-import {Route, Routes } from 'react-router-dom'
+import { Route, Routes, Navigate } from 'react-router-dom'
 import Start from './pages/Start'
 import UserLogin from './pages/UserLogin'
 import UserSignup from './pages/UserSignup'
@@ -46,6 +46,7 @@ const App = () => {
             <CaptainLogout />
           </CaptainProtectWrapper>
         } />
+        <Route path="*" element={<Navigate to="/" replace />} />
 
       </Routes>
     </div>

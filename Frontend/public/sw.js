@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ridemate-pwa-v1';
+const CACHE_NAME = 'ridemate-pwa-v2';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -45,14 +45,26 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first for page navigations so users always get the latest version
+  // Network-first for page navigations so users always get the latest version,
+  // falling back to /index.html for SPA routes when static hosts return 404 or offline
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
-        .then((response) => {
+        .then(async (response) => {
           if (response.ok) {
             const copy = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copy));
+            return response;
+          }
+          if (response.status === 404) {
+            const cachedShell = await caches.match('/index.html');
+            if (cachedShell) return cachedShell;
+            const shellResponse = await fetch('/index.html');
+            if (shellResponse.ok) {
+              const copy = shellResponse.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copy));
+              return shellResponse;
+            }
           }
           return response;
         })
