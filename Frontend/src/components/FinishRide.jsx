@@ -1,5 +1,6 @@
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
+import { DEFAULT_AVATAR } from '../utils/avatars'
 
 const FinishRide = (props) => {
   const navigate = useNavigate()
@@ -37,7 +38,8 @@ const FinishRide = (props) => {
         <div className='flex items-center gap-3'>
           <img
             className='h-12 w-12 rounded-full object-cover border-2 border-white shadow'
-            src="https://i.pinimg.com/236x/af/26/28/af26280b0ca305be47df0b799ed1b12b.jpg"
+            src={props.ride?.user?.profilePicture || DEFAULT_AVATAR}
+            onError={(e) => { e.currentTarget.src = DEFAULT_AVATAR }}
             alt="Customer"
           />
           <div>

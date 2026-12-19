@@ -28,6 +28,7 @@ const profileUpdateValidators = [
 router.get('/profile', authMiddleware.authUser, userController.getUserProfile)
 router.patch('/profile', authMiddleware.authUser, profileUpdateValidators, userController.updateUserProfile)
 router.put('/profile', authMiddleware.authUser, profileUpdateValidators, userController.updateUserProfile)
+router.patch('/profile-picture', authMiddleware.authUser, userController.updateUserProfilePicture)
 router.get('/logout', authMiddleware.authUser, userController.logoutUser)
 
 module.exports = router;

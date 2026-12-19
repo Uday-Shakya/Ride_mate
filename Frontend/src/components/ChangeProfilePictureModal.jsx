@@ -1,20 +1,28 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import axios from 'axios';
+import { PRESET_AVATARS, DEFAULT_AVATAR } from '../utils/avatars';
 
-const PRESET_AVATARS = [
-  'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=240&q=80',
-  'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?auto=format&fit=crop&w=240&q=80',
-  'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=240&q=80',
-  'https://images.unsplash.com/photo-1628157582853-a796fa650a6a?auto=format&fit=crop&w=240&q=80',
-  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=240&q=80',
-  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=240&q=80',
-];
-
-const ChangeProfilePictureModal = ({ isOpen, currentImage, onClose, onUpdated }) => {
-  const [selectedImage, setSelectedImage] = useState(currentImage || PRESET_AVATARS[0]);
+const ChangeProfilePictureModal = ({
+  isOpen,
+  currentImage,
+  onClose,
+  onUpdated,
+  endpoint = '/captains/profile-picture',
+  responseKey = 'captain',
+  subtitle = 'Update your avatar visible to passengers',
+}) => {
+  const [selectedImage, setSelectedImage] = useState(currentImage || DEFAULT_AVATAR);
   const [customUrl, setCustomUrl] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+
+  useEffect(() => {
+    if (isOpen) {
+      setSelectedImage(currentImage || DEFAULT_AVATAR);
+      setCustomUrl('');
+      setErrorMessage('');
+    }
+  }, [isOpen, currentImage]);
 
   if (!isOpen) return null;
 
@@ -64,7 +72,7 @@ const ChangeProfilePictureModal = ({ isOpen, currentImage, onClose, onUpdated })
 
     try {
       const response = await axios.patch(
-        `${import.meta.env.VITE_BASE_URL}/captains/profile-picture`,
+        `${import.meta.env.VITE_BASE_URL}${endpoint}`,
         { profilePicture: selectedImage },
         {
           headers: {
@@ -75,7 +83,7 @@ const ChangeProfilePictureModal = ({ isOpen, currentImage, onClose, onUpdated })
 
       if (response.status === 200) {
         if (onUpdated) {
-          onUpdated(response.data.captain || { profilePicture: selectedImage });
+          onUpdated(response.data?.[responseKey] || { profilePicture: selectedImage });
         }
         onClose();
       }
@@ -100,7 +108,7 @@ const ChangeProfilePictureModal = ({ isOpen, currentImage, onClose, onUpdated })
             </div>
             <div>
               <h3 className="text-lg font-bold dm-text-primary">Change Profile Picture</h3>
-              <p className="text-xs dm-text-muted">Update your avatar visible to passengers</p>
+              <p className="text-xs dm-text-muted">{subtitle}</p>
             </div>
           </div>
           <button

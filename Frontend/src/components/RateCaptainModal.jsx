@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
+import { DEFAULT_AVATAR } from '../utils/avatars';
 
 const COMPLIMENT_TAGS = [
   { id: 'clean', label: 'Clean Vehicle', icon: 'ri-sparkling-fill' },
@@ -174,7 +175,8 @@ const RateCaptainModal = ({ ride, isOpen, onClose, onRated }) => {
             <div className="flex items-center gap-3.5 p-3.5 mt-4 dm-bg-card rounded-2xl border dm-border">
               <img
                 className="h-14 w-14 rounded-full object-cover border-2 border-amber-400 shadow"
-                src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRdlMd7stpWUCmjpfRjUsQ72xSWikidbgaI1w&s"
+                src={captain?.profilePicture || DEFAULT_AVATAR}
+                onError={(e) => { e.currentTarget.src = DEFAULT_AVATAR; }}
                 alt="Captain avatar"
               />
               <div className="flex-1 overflow-hidden">

@@ -30,6 +30,10 @@ const userSchema = new mongoose.Schema({
     socketId: {
         type: String,
     },
+    profilePicture: {
+        type: String,
+        default: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=240&q=80',
+    },
 })
 
 userSchema.methods.generateAuthToken = function () {

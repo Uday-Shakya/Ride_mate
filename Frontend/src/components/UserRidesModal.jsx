@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
+import { DEFAULT_AVATAR } from '../utils/avatars';
 
 const UserRidesModal = ({ isOpen, onClose, onSelectRideToRate }) => {
   const [rides, setRides] = useState([]);
@@ -104,7 +105,8 @@ const UserRidesModal = ({ isOpen, onClose, onSelectRideToRate }) => {
                     <div className="flex items-center gap-3">
                       <img
                         className="w-10 h-10 rounded-full object-cover border dm-border shadow-sm"
-                        src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRdlMd7stpWUCmjpfRjUsQ72xSWikidbgaI1w&s"
+                        src={captain?.profilePicture || DEFAULT_AVATAR}
+                        onError={(e) => { e.currentTarget.src = DEFAULT_AVATAR; }}
                         alt="Captain"
                       />
                       <div>

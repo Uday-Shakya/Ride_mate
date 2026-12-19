@@ -1,4 +1,5 @@
 import React from 'react'
+import { DEFAULT_AVATAR } from '../utils/avatars'
 
 const RidePopUp = (props) => {
   return (
@@ -9,7 +10,12 @@ const RidePopUp = (props) => {
        <h3 className='text-2xl font-semibold mb-5 dm-text-primary'>New Ride Available</h3>
        <div className='flex items-center justify-between p-3 bg-amber-400 rounded-xl mt-4 text-gray-950'>
          <div className='flex items-center gap-3'>
-          <img className='h-12 w-12 rounded-full object-cover border-2 border-white shadow' src="https://i.pinimg.com/236x/af/26/28/af26280b0ca305be47df0b799ed1b12b.jpg" alt="" />
+          <img
+            className='h-12 w-12 rounded-full object-cover border-2 border-white shadow'
+            src={props.ride?.user?.profilePicture || DEFAULT_AVATAR}
+            onError={(e) => { e.currentTarget.src = DEFAULT_AVATAR }}
+            alt="Passenger"
+          />
           <h2 className='text-lg font-bold'> {props.ride?.user?.fullname ? `${props.ride.user.fullname.firstname || ''} ${props.ride.user.fullname.lastname || ''}`.trim() : 'Passenger'} </h2>
          </div>
          <h5 className='text-lg font-bold'>2.2 KM</h5>

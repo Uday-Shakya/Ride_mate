@@ -4,6 +4,8 @@ import axios from 'axios'
 import { UserDataContext } from '../context/UserContext'
 import DarkModeToggle from '../components/DarkModeToggle'
 import RateCaptainModal from '../components/RateCaptainModal'
+import ChangeProfilePictureModal from '../components/ChangeProfilePictureModal'
+import { DEFAULT_AVATAR } from '../utils/avatars'
 import { getVehicleImage, getVehicleLabel } from '../utils/vehicleImages'
 
 const STATUS_BADGES = {
@@ -68,6 +70,7 @@ const UserSettings = ({ initialView = 'menu' }) => {
   const [notifyRideUpdates, setNotifyRideUpdates] = useState(() => localStorage.getItem('ridemate_notify_rides') !== 'false')
   const [notifyOffers, setNotifyOffers] = useState(() => localStorage.getItem('ridemate_notify_offers') !== 'false')
   const [copiedReferral, setCopiedReferral] = useState(false)
+  const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false)
 
   useEffect(() => {
     setActiveView(initialView)
@@ -249,29 +252,46 @@ const UserSettings = ({ initialView = 'menu' }) => {
           <div className='space-y-4'>
             {/* Elevated Profile & Rating Card */}
             <section className='dm-bg-surface rounded-2xl border dm-border shadow-md overflow-hidden'>
-              <button
-                type='button'
-                onClick={() => setActiveView('edit-profile')}
-                className='w-full px-4 py-4 flex items-center justify-between gap-3 text-left hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors'
-              >
-                <div className='flex items-center gap-3.5 min-w-0'>
-                  {/* Stylized circular avatar with segmented accent ring */}
-                  <div className='relative w-12 h-12 rounded-full flex items-center justify-center shrink-0 border-2 border-slate-800 dark:border-slate-200 border-t-transparent dark:border-t-transparent rotate-12'>
-                    <div className='w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center -rotate-12'>
-                      <i className='ri-user-fill text-lg text-slate-600 dark:text-slate-300' />
-                    </div>
-                  </div>
-                  <div className='min-w-0'>
+              <div className='w-full px-4 py-4 flex items-center justify-between gap-3'>
+                <div className='flex items-center gap-3.5 min-w-0 flex-1'>
+                  <button
+                    type='button'
+                    onClick={() => setIsPhotoModalOpen(true)}
+                    className='relative w-12 h-12 rounded-full flex items-center justify-center shrink-0 border-2 border-slate-800 dark:border-slate-200 border-t-transparent dark:border-t-transparent rotate-12 group'
+                    title='Change profile picture'
+                  >
+                    <img
+                      src={user?.profilePicture || DEFAULT_AVATAR}
+                      onError={(e) => { e.currentTarget.src = DEFAULT_AVATAR }}
+                      alt={displayName}
+                      className='w-10 h-10 rounded-full object-cover -rotate-12'
+                    />
+                    <span className='absolute -bottom-1 -right-1 -rotate-12 w-5 h-5 rounded-full bg-amber-500 text-gray-950 flex items-center justify-center text-[10px] shadow'>
+                      <i className='ri-camera-line' />
+                    </span>
+                  </button>
+                  <button
+                    type='button'
+                    onClick={() => setActiveView('edit-profile')}
+                    className='min-w-0 flex-1 text-left hover:opacity-80 transition-opacity'
+                  >
                     <h2 className='text-base font-bold dm-text-primary truncate capitalize'>
                       {displayName}
                     </h2>
                     <p className='text-xs dm-text-muted truncate'>
                       {email || 'Tap to update your details'}
                     </p>
-                  </div>
+                  </button>
                 </div>
-                <i className='ri-arrow-right-s-line text-xl dm-text-muted shrink-0' />
-              </button>
+                <button
+                  type='button'
+                  onClick={() => setActiveView('edit-profile')}
+                  aria-label='Edit profile'
+                  className='p-1 dm-text-muted hover:opacity-80 shrink-0'
+                >
+                  <i className='ri-arrow-right-s-line text-xl' />
+                </button>
+              </div>
 
               <div className='border-t dm-border mx-4' />
 
@@ -357,11 +377,29 @@ const UserSettings = ({ initialView = 'menu' }) => {
         {(activeView === 'edit-profile' || activeView === 'settings') && (
           <div className='space-y-4'>
             <section className='dm-bg-surface rounded-2xl border dm-border p-5 space-y-4 shadow-sm'>
-              <div>
-                <h2 className='text-base font-bold dm-text-primary'>Personal Information</h2>
-                <p className='text-xs dm-text-muted mt-0.5'>
-                  Update your name, email address, or password.
-                </p>
+              <div className='flex items-center justify-between gap-3 pb-3 border-b dm-border'>
+                <div className='flex items-center gap-3'>
+                  <img
+                    src={user?.profilePicture || DEFAULT_AVATAR}
+                    onError={(e) => { e.currentTarget.src = DEFAULT_AVATAR }}
+                    alt={displayName}
+                    className='w-14 h-14 rounded-full object-cover border-2 border-amber-400 shadow-sm shrink-0'
+                  />
+                  <div>
+                    <h2 className='text-base font-bold dm-text-primary'>Personal Information</h2>
+                    <p className='text-xs dm-text-muted mt-0.5'>
+                      Update your photo, name, email, or password.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type='button'
+                  onClick={() => setIsPhotoModalOpen(true)}
+                  className='px-3 py-1.5 rounded-xl dm-bg-card border dm-border text-xs font-bold dm-text-primary hover:opacity-80 flex items-center gap-1.5 shrink-0'
+                >
+                  <i className='ri-camera-line text-amber-500' />
+                  <span>Change Icon</span>
+                </button>
               </div>
 
               {profileError && (
@@ -489,14 +527,6 @@ const UserSettings = ({ initialView = 'menu' }) => {
 
             {/* Preferences & Logout */}
             <section className='dm-bg-surface rounded-2xl border dm-border divide-y dm-border overflow-hidden'>
-              <div className='px-4 py-3.5 flex items-center justify-between'>
-                <div className='flex items-center gap-3'>
-                  <i className='ri-contrast-2-line text-xl dm-text-muted' />
-                  <span className='text-sm font-semibold dm-text-primary'>Appearance</span>
-                </div>
-                <DarkModeToggle />
-              </div>
-
               <Link
                 to='/user/logout'
                 className='px-4 py-3.5 flex items-center justify-between text-rose-500 hover:bg-rose-500/5 transition-colors'
@@ -521,11 +551,10 @@ const UserSettings = ({ initialView = 'menu' }) => {
                     key={status}
                     type='button'
                     onClick={() => setStatusFilter(status)}
-                    className={`px-3 py-1 rounded-full text-xs font-semibold capitalize border transition-colors ${
-                      statusFilter === status
-                        ? 'dm-btn-primary border-transparent'
-                        : 'dm-bg-surface dm-border dm-text-muted'
-                    }`}
+                    className={`px-3 py-1 rounded-full text-xs font-semibold capitalize border transition-colors ${statusFilter === status
+                      ? 'dm-btn-primary border-transparent'
+                      : 'dm-bg-surface dm-border dm-text-muted'
+                      }`}
                   >
                     {status}
                   </button>
@@ -601,11 +630,20 @@ const UserSettings = ({ initialView = 'menu' }) => {
                     >
                       <div className='flex items-center justify-between gap-3'>
                         <div className='flex items-center gap-3 min-w-0'>
-                          <img
-                            src={getVehicleImage(vehicleType)}
-                            alt={getVehicleLabel(vehicleType)}
-                            className='w-14 h-10 object-contain rounded-lg shrink-0'
-                          />
+                          {captain ? (
+                            <img
+                              src={captain.profilePicture || DEFAULT_AVATAR}
+                              onError={(e) => { e.currentTarget.src = DEFAULT_AVATAR }}
+                              alt={captainName}
+                              className='w-11 h-11 rounded-full object-cover border dm-border shrink-0'
+                            />
+                          ) : (
+                            <img
+                              src={getVehicleImage(vehicleType)}
+                              alt={getVehicleLabel(vehicleType)}
+                              className='w-14 h-10 object-contain rounded-lg shrink-0'
+                            />
+                          )}
                           <div className='min-w-0'>
                             <div className='flex items-center gap-2 flex-wrap'>
                               <h3 className='text-sm font-bold dm-text-primary capitalize truncate'>
@@ -671,11 +709,10 @@ const UserSettings = ({ initialView = 'menu' }) => {
                               setRatingRide(ride)
                               setShowRatingModal(true)
                             }}
-                            className={`px-3 py-1.5 text-xs font-bold rounded-xl shrink-0 ${
-                              isRated
-                                ? 'dm-bg-card border dm-border dm-text-primary hover:opacity-80'
-                                : 'bg-amber-500 hover:bg-amber-600 text-gray-950'
-                            }`}
+                            className={`px-3 py-1.5 text-xs font-bold rounded-xl shrink-0 ${isRated
+                              ? 'dm-bg-card border dm-border dm-text-primary hover:opacity-80'
+                              : 'bg-amber-500 hover:bg-amber-600 text-gray-950'
+                              }`}
                           >
                             <i className='ri-star-smile-fill mr-1' />
                             {isRated ? 'Change Rating' : 'Rate Captain'}
@@ -723,11 +760,10 @@ const UserSettings = ({ initialView = 'menu' }) => {
                 key={option.id}
                 type='button'
                 onClick={() => handlePaymentSelect(option.id)}
-                className={`w-full p-3.5 rounded-xl border text-left flex items-center justify-between gap-3 ${
-                  defaultPayment === option.id
-                    ? 'border-emerald-500 bg-emerald-500/10'
-                    : 'dm-border dm-bg-card'
-                }`}
+                className={`w-full p-3.5 rounded-xl border text-left flex items-center justify-between gap-3 ${defaultPayment === option.id
+                  ? 'border-emerald-500 bg-emerald-500/10'
+                  : 'dm-border dm-bg-card'
+                  }`}
               >
                 <div className='flex items-center gap-3'>
                   <i className={`${option.icon} text-xl dm-text-primary`} />
@@ -841,10 +877,10 @@ const UserSettings = ({ initialView = 'menu' }) => {
                   activeView === 'rewards'
                     ? 'ri-award-fill'
                     : activeView === 'pass'
-                    ? 'ri-ticket-2-fill'
-                    : activeView === 'coins'
-                    ? 'ri-coin-fill'
-                    : 'ri-shield-check-fill'
+                      ? 'ri-ticket-2-fill'
+                      : activeView === 'coins'
+                        ? 'ri-coin-fill'
+                        : 'ri-shield-check-fill'
                 }
               />
             </div>
@@ -855,10 +891,10 @@ const UserSettings = ({ initialView = 'menu' }) => {
               {activeView === 'coins'
                 ? `You have ${completedRidesCount * 10} RideMate Coins earned from ${completedRidesCount} completed rides.`
                 : activeView === 'claims'
-                ? 'All completed RideMate trips are logged in My Rides with captain and fare details for support claims.'
-                : activeView === 'pass'
-                ? 'RideMate Power Pass gives daily commuters discounted Auto and Moto fares. Check back as new city passes roll out.'
-                : 'Complete rides and refer friends to unlock RideMate rewards and fare discounts.'}
+                  ? 'All completed RideMate trips are logged in My Rides with captain and fare details for support claims.'
+                  : activeView === 'pass'
+                    ? 'RideMate Power Pass gives daily commuters discounted Auto and Moto fares. Check back as new city passes roll out.'
+                    : 'Complete rides and refer friends to unlock RideMate rewards and fare discounts.'}
             </p>
           </section>
         )}
@@ -878,9 +914,8 @@ const UserSettings = ({ initialView = 'menu' }) => {
           <button
             type='button'
             onClick={() => setActiveView('rides')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-xs ${
-              activeView === 'rides' ? 'dm-text-primary font-bold' : 'dm-text-muted font-medium'
-            }`}
+            className={`flex flex-col items-center justify-center gap-0.5 text-xs ${activeView === 'rides' ? 'dm-text-primary font-bold' : 'dm-text-muted font-medium'
+              }`}
           >
             <i className={activeView === 'rides' ? 'ri-history-fill text-lg' : 'ri-history-line text-lg'} />
             <span>My Rides</span>
@@ -889,11 +924,10 @@ const UserSettings = ({ initialView = 'menu' }) => {
           <button
             type='button'
             onClick={() => setActiveView('settings')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-xs ${
-              activeView === 'settings' || activeView === 'edit-profile'
-                ? 'dm-text-primary font-bold'
-                : 'dm-text-muted font-medium'
-            }`}
+            className={`flex flex-col items-center justify-center gap-0.5 text-xs ${activeView === 'settings' || activeView === 'edit-profile'
+              ? 'dm-text-primary font-bold'
+              : 'dm-text-muted font-medium'
+              }`}
           >
             <i
               className={
@@ -908,9 +942,8 @@ const UserSettings = ({ initialView = 'menu' }) => {
           <button
             type='button'
             onClick={() => setActiveView('menu')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-xs ${
-              activeView === 'menu' ? 'dm-text-primary font-bold' : 'dm-text-muted font-medium'
-            }`}
+            className={`flex flex-col items-center justify-center gap-0.5 text-xs ${activeView === 'menu' ? 'dm-text-primary font-bold' : 'dm-text-muted font-medium'
+              }`}
           >
             <i className={activeView === 'menu' ? 'ri-user-3-fill text-lg' : 'ri-user-3-line text-lg'} />
             <span>Profile</span>
@@ -924,6 +957,23 @@ const UserSettings = ({ initialView = 'menu' }) => {
         onClose={() => setShowRatingModal(false)}
         onRated={() => {
           fetchPreviousRides()
+        }}
+      />
+
+      <ChangeProfilePictureModal
+        isOpen={isPhotoModalOpen}
+        currentImage={user?.profilePicture}
+        endpoint='/users/profile-picture'
+        responseKey='user'
+        subtitle='Update your profile icon visible to captains'
+        onClose={() => setIsPhotoModalOpen(false)}
+        onUpdated={(updatedUser) => {
+          setUser((prev) => ({
+            ...prev,
+            ...(updatedUser || {}),
+            profilePicture: updatedUser?.profilePicture || prev?.profilePicture,
+          }))
+          setProfileSuccess('Profile picture updated successfully!')
         }}
       />
     </div>

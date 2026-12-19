@@ -161,4 +161,30 @@ module.exports.logoutUser = async (req, res, next) => {
         return next(err);
     }
 }
+
+module.exports.updateUserProfilePicture = async (req, res, next) => {
+    try {
+        const { profilePicture } = req.body;
+        if (!profilePicture || typeof profilePicture !== 'string') {
+            return res.status(400).json({ message: 'Valid profile picture URL or image data is required' });
+        }
+
+        const user = await userModel.findByIdAndUpdate(
+            req.user._id,
+            { profilePicture: profilePicture.trim() },
+            { new: true }
+        );
+
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        return res.status(200).json({
+            message: 'Profile picture updated successfully',
+            user
+        });
+    } catch (err) {
+        return next(err);
+    }
+}
  
