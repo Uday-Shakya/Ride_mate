@@ -16,7 +16,6 @@ import LiveTracking from "../components/LiveTracking";
 import RideMate_Logo from '../assets/RideMate_Logo.png'
 import DarkModeToggle from "../components/DarkModeToggle";
 import RateCaptainModal from "../components/RateCaptainModal";
-import UserRidesModal from "../components/UserRidesModal";
 
 const Home = () => {
   const [pickup, setPickup] = useState("");
@@ -43,7 +42,6 @@ const Home = () => {
   const [unratedRide, setUnratedRide] = useState(null);
   const [ratingRide, setRatingRide] = useState(null);
   const [showRatingModal, setShowRatingModal] = useState(false);
-  const [showUserRidesModal, setShowUserRidesModal] = useState(false);
 
   const { socket } = useContext(SocketContext);
   const { user } = useContext(UserDataContext);
@@ -193,34 +191,26 @@ const Home = () => {
 
   return (
     <div className="h-screen relative overflow-hidden dm-bg-page">
-      {/* Logo */}
-      <div className="absolute left-5 top-5 z-10">
-        <img className="w-16" src={RideMate_Logo} alt="" />
-      </div>
-      {/* Top right actions */}
-      <div className="absolute right-5 top-5 z-20 flex items-center gap-2">
-        <button
-          onClick={() => setShowUserRidesModal(true)}
-          className="dm-icon-btn px-3 py-1.5 rounded-full border dm-border shadow-lg flex items-center gap-1.5 text-xs font-bold hover:scale-105 active:scale-95 transition-all bg-amber-500/10 text-amber-500 border-amber-500/30"
-          title="Rate Captain & Past Trips"
-        >
-          <i className="ri-star-smile-fill text-amber-400 text-sm"></i>
-          <span>Rate Captain</span>
-        </button>
+      {/* Top Header (hidden when search panel is expanded to prevent overlap) */}
+      {!panelOpen && (
+        <header className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-4 pt-4 pointer-events-none">
+          <img className="w-16 pointer-events-auto" src={RideMate_Logo} alt="RideMate" />
+          <div className="flex items-center gap-2 pointer-events-auto">
+            <Link
+              to="/profile"
+              className="dm-icon-btn w-9 h-9 rounded-full border dm-border shadow-lg flex items-center justify-center hover:scale-105 active:scale-95 transition-all"
+              title="Profile & Settings"
+              aria-label="Profile"
+            >
+              <i className="ri-user-3-line text-base"></i>
+            </Link>
 
-        <Link
-          to="/profile"
-          className="dm-icon-btn w-9 h-9 rounded-full border dm-border shadow-lg flex items-center justify-center hover:scale-105 active:scale-95 transition-all"
-          title="Profile & Settings"
-          aria-label="Profile"
-        >
-          <i className="ri-user-3-line text-base"></i>
-        </Link>
-
-        <div className="dm-toggle-pill backdrop-blur-sm rounded-full px-3 py-1.5 shadow-lg">
-          <DarkModeToggle />
-        </div>
-      </div>
+            <div className="dm-toggle-pill backdrop-blur-sm rounded-full px-3 py-1.5 shadow-lg">
+              <DarkModeToggle />
+            </div>
+          </div>
+        </header>
+      )}
 
       {/* Floating Unrated Ride Alert Banner */}
       {unratedRide && !panelOpen && !vehiclePanel && !confirmRidePanel && !vehicleFound && !waitingForDriver && (
@@ -308,17 +298,6 @@ const Home = () => {
           } else {
             setUnratedRide(null);
           }
-        }}
-      />
-
-      {/* User Rides & Ratings History Modal */}
-      <UserRidesModal
-        isOpen={showUserRidesModal}
-        onClose={() => setShowUserRidesModal(false)}
-        onSelectRideToRate={(selectedRide) => {
-          setRatingRide(selectedRide);
-          setShowUserRidesModal(false);
-          setShowRatingModal(true);
         }}
       />
     </div>
