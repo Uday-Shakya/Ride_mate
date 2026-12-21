@@ -1,4 +1,5 @@
 const captainModel = require('../models/captain.model');
+const { normalizePhone, generateOtp, sendOtpSms } = require('../services/sms.service');
 const captainService = require('../services/captain.service');
 const {validationResult} = require('express-validator');
 const blackListTokenModel = require('../models/blacklistToken.model');
@@ -174,3 +175,102 @@ module.exports.updateProfilePicture = async (req, res, next) => {
         return res.status(500).json({ message: err.message });
     }
 }
+
+module.exports.sendPhoneOtp = async (req, res, next) => {
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({ errors: errors.array() });
+        }
+
+        const phone = normalizePhone(req.body.phone);
+        if (!phone) {
+            return res.status(400).json({ message: 'Please enter a valid phone number' });
+        }
+
+        const captain = await captainModel.findOne({ phone }).select('+phoneOtp +phoneOtpExpires +phoneOtpAttempts');
+        if (!captain) {
+            return res.status(404).json({
+                message: 'No captain account found with this phone number. Please log in with email.',
+            });
+        }
+
+        const otp = generateOtp();
+        captain.phoneOtp = await captainModel.hashPassword(otp);
+        captain.phoneOtpExpires = new Date(Date.now() + 5 * 60 * 1000);
+        captain.phoneOtpAttempts = 0;
+        await captain.save();
+
+        const delivery = await sendOtpSms(phone, otp);
+        return res.status(200).json({
+            message: delivery.mode === 'sms' ? 'OTP sent to your phone number' : 'OTP generated (check server logs in dev mode)',
+            phone,
+            expiresInSeconds: 300,
+            mode: delivery.mode,
+            ...(delivery.devOtp ? { devOtp: delivery.devOtp } : {}),
+        });
+    } catch (err) {
+        return next(err);
+    }
+};
+
+module.exports.verifyPhoneOtp = async (req, res, next) => {
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({ errors: errors.array() });
+        }
+
+        const phone = normalizePhone(req.body.phone);
+        const otp = String(req.body.otp || '').trim();
+        if (!phone) {
+            return res.status(400).json({ message: 'Please enter a valid phone number' });
+        }
+
+        const captain = await captainModel.findOne({ phone }).select('+phoneOtp +phoneOtpExpires +phoneOtpAttempts');
+        if (!captain || !captain.phoneOtp || !captain.phoneOtpExpires) {
+            return res.status(400).json({ message: 'No active OTP found. Please request a new OTP.' });
+        }
+
+        if (captain.phoneOtpExpires < new Date()) {
+            captain.phoneOtp = undefined;
+            captain.phoneOtpExpires = undefined;
+            captain.phoneOtpAttempts = 0;
+            await captain.save();
+            return res.status(400).json({ message: 'OTP has expired. Please request a new OTP.' });
+        }
+
+        if ((captain.phoneOtpAttempts || 0) >= 5) {
+            captain.phoneOtp = undefined;
+            captain.phoneOtpExpires = undefined;
+            captain.phoneOtpAttempts = 0;
+            await captain.save();
+            return res.status(429).json({ message: 'Too many invalid attempts. Please request a new OTP.' });
+        }
+
+        const bcrypt = require('bcrypt');
+        const isValid = await bcrypt.compare(otp, captain.phoneOtp);
+        if (!isValid) {
+            captain.phoneOtpAttempts = (captain.phoneOtpAttempts || 0) + 1;
+            await captain.save();
+            return res.status(401).json({ message: 'Invalid OTP. Please try again.' });
+        }
+
+        captain.phoneOtp = undefined;
+        captain.phoneOtpExpires = undefined;
+        captain.phoneOtpAttempts = 0;
+        await captain.save();
+
+        const token = captain.generateAuthToken();
+        res.cookie('token', token);
+
+        const safeCaptain = captain.toObject();
+        delete safeCaptain.phoneOtp;
+        delete safeCaptain.phoneOtpExpires;
+        delete safeCaptain.phoneOtpAttempts;
+
+        return res.status(200).json({ token, captain: safeCaptain });
+    } catch (err) {
+        return next(err);
+    }
+};

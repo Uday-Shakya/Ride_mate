@@ -20,6 +20,15 @@ const captainSchema = new mongoose.Schema({
         lowercase: true,
         match: [/^\S+@\S+\.\S+$/, 'Please enter a valid email'],
     },
+    phone: {
+        type: String,
+        unique: true,
+        sparse: true,
+        trim: true,
+    },
+    phoneOtp: { type: String, select: false },
+    phoneOtpExpires: { type: Date, select: false },
+    phoneOtpAttempts: { type: Number, default: 0, select: false },
     password: {
         type: String,
         required: true,

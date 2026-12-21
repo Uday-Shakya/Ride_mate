@@ -52,6 +52,7 @@ const UserSettings = ({ initialView = 'menu' }) => {
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
+  const [phone, setPhone] = useState('')
   const [showPasswordFields, setShowPasswordFields] = useState(false)
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -80,6 +81,7 @@ const UserSettings = ({ initialView = 'menu' }) => {
     setFirstName(user?.fullname?.firstname || user?.fullName?.firstName || '')
     setLastName(user?.fullname?.lastname || user?.fullName?.lastName || '')
     setEmail(user?.email || '')
+    setPhone(user?.phone || '')
   }, [user])
 
   const fetchPreviousRides = async () => {
@@ -141,6 +143,7 @@ const UserSettings = ({ initialView = 'menu' }) => {
           lastname: lastName.trim(),
         },
         email: email.trim(),
+        phone: phone.trim(),
       }
       if (showPasswordFields && newPassword) {
         payload.currentPassword = currentPassword
@@ -456,6 +459,19 @@ const UserSettings = ({ initialView = 'menu' }) => {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder='email@example.com'
+                    className='dm-input w-full rounded-xl px-3.5 py-2.5 border text-sm'
+                  />
+                </div>
+
+                <div>
+                  <label className='block text-xs font-semibold dm-text-secondary mb-1.5'>
+                    Phone Number (for OTP Login)
+                  </label>
+                  <input
+                    type='tel'
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder='+91 9876543210'
                     className='dm-input w-full rounded-xl px-3.5 py-2.5 border text-sm'
                   />
                 </div>

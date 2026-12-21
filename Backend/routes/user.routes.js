@@ -17,6 +17,15 @@ router.post('/login', [
 ],
 userController.loginUser
 )
+
+router.post('/phone/send-otp', [
+    body('phone').isString().isLength({ min: 10 }).withMessage('Please enter a valid phone number'),
+], userController.sendPhoneOtp)
+
+router.post('/phone/verify-otp', [
+    body('phone').isString().isLength({ min: 10 }).withMessage('Please enter a valid phone number'),
+    body('otp').isString().isLength({ min: 6, max: 6 }).withMessage('OTP must be 6 digits'),
+], userController.verifyPhoneOtp)
 const profileUpdateValidators = [
     body('email').isEmail().withMessage('Invalid Email'),
     body('fullname.firstname').isLength({ min: 3 }).withMessage('First Name must be at least 3 characters long'),

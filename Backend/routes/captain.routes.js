@@ -24,6 +24,15 @@ router.post('/login', [
 ],
  captainController.loginCaptain
 )
+
+router.post('/phone/send-otp', [
+    body('phone').isString().isLength({ min: 10 }).withMessage('Please enter a valid phone number'),
+], captainController.sendPhoneOtp);
+
+router.post('/phone/verify-otp', [
+    body('phone').isString().isLength({ min: 10 }).withMessage('Please enter a valid phone number'),
+    body('otp').isString().isLength({ min: 6, max: 6 }).withMessage('OTP must be 6 digits'),
+], captainController.verifyPhoneOtp);
 router.get('/profile', authMiddleware.authCaptain,captainController.getCaptainProfile);
 router.get('/ratings', authMiddleware.authCaptain, captainController.getCaptainRatings);
 router.get('/stats', authMiddleware.authCaptain, captainController.getCaptainStats);

@@ -22,6 +22,25 @@ const userSchema = new mongoose.Schema({
         unique: true,
         minlength: [ 5, 'Email must be at least 5 characters long' ],
     },
+    phone: {
+        type: String,
+        unique: true,
+        sparse: true,
+        trim: true,
+    },
+    phoneOtp: {
+        type: String,
+        select: false,
+    },
+    phoneOtpExpires: {
+        type: Date,
+        select: false,
+    },
+    phoneOtpAttempts: {
+        type: Number,
+        default: 0,
+        select: false,
+    },
     password: {
         type: String,
         required: true,
