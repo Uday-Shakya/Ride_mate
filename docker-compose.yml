@@ -1,0 +1,95 @@
+services:
+  api-gateway:
+    build: ./services/api-gateway
+    container_name: ridemate-api-gateway
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - USER_SERVICE_URL=http://user-service:3001
+      - CAPTAIN_SERVICE_URL=http://captain-service:3002
+      - MAPS_SERVICE_URL=http://maps-service:3003
+      - RIDE_SERVICE_URL=http://ride-service:3004
+      - INTERNAL_SERVICE_SECRET=${INTERNAL_SERVICE_SECRET:-ridemate-internal-secret}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:4173}
+    depends_on:
+      - user-service
+      - captain-service
+      - maps-service
+      - ride-service
+    networks:
+      - ridemate-net
+    restart: unless-stopped
+
+  user-service:
+    build: ./services/user-service
+    container_name: ridemate-user-service
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - USER_DB_CONNECT=${USER_DB_CONNECT:-${DB_CONNECT}}
+      - DB_CONNECT=${DB_CONNECT}
+      - JWT_SECRET=${JWT_SECRET}
+      - INTERNAL_SERVICE_SECRET=${INTERNAL_SERVICE_SECRET:-ridemate-internal-secret}
+    networks:
+      - ridemate-net
+    restart: unless-stopped
+
+  captain-service:
+    build: ./services/captain-service
+    container_name: ridemate-captain-service
+    ports:
+      - "3002:3002"
+    environment:
+      - PORT=3002
+      - CAPTAIN_DB_CONNECT=${CAPTAIN_DB_CONNECT:-${DB_CONNECT}}
+      - DB_CONNECT=${DB_CONNECT}
+      - JWT_SECRET=${JWT_SECRET}
+      - RIDE_SERVICE_URL=http://ride-service:3004
+      - INTERNAL_SERVICE_SECRET=${INTERNAL_SERVICE_SECRET:-ridemate-internal-secret}
+    networks:
+      - ridemate-net
+    restart: unless-stopped
+
+  maps-service:
+    build: ./services/maps-service
+    container_name: ridemate-maps-service
+    ports:
+      - "3003:3003"
+    environment:
+      - PORT=3003
+      - GEOAPIFY_API_KEY=${GEOAPIFY_API_KEY}
+      - USER_SERVICE_URL=http://user-service:3001
+      - INTERNAL_SERVICE_SECRET=${INTERNAL_SERVICE_SECRET:-ridemate-internal-secret}
+    depends_on:
+      - user-service
+    networks:
+      - ridemate-net
+    restart: unless-stopped
+
+  ride-service:
+    build: ./services/ride-service
+    container_name: ridemate-ride-service
+    ports:
+      - "3004:3004"
+    environment:
+      - PORT=3004
+      - RIDE_DB_CONNECT=${RIDE_DB_CONNECT:-${DB_CONNECT}}
+      - DB_CONNECT=${DB_CONNECT}
+      - USER_SERVICE_URL=http://user-service:3001
+      - CAPTAIN_SERVICE_URL=http://captain-service:3002
+      - MAPS_SERVICE_URL=http://maps-service:3003
+      - API_GATEWAY_URL=http://api-gateway:3000
+      - INTERNAL_SERVICE_SECRET=${INTERNAL_SERVICE_SECRET:-ridemate-internal-secret}
+    depends_on:
+      - user-service
+      - captain-service
+      - maps-service
+    networks:
+      - ridemate-net
+    restart: unless-stopped
+
+networks:
+  ridemate-net:
+    driver: bridge

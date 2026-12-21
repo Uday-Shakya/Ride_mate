@@ -1,5 +1,4 @@
 const defaultOrigins = [
-    'https://ridemate-g8i3.onrender.com',
     'http://localhost:5173',
     'http://localhost:4173',
     'http://localhost:3000',
