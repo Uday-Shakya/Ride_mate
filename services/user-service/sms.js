@@ -15,9 +15,9 @@ function generateOtp() {
 }
 
 async function sendOtpSms(phone, otp) {
-    const accountSid = process.env.TWILIO_ACCOUNT_SID;
-    const authToken = process.env.TWILIO_AUTH_TOKEN;
-    const fromNumber = process.env.TWILIO_PHONE_NUMBER;
+    const accountSid = (process.env.TWILIO_ACCOUNT_SID || '').trim();
+    const authToken = (process.env.TWILIO_AUTH_TOKEN || '').trim();
+    const fromNumber = (process.env.TWILIO_PHONE_NUMBER || '').trim();
 
     if (accountSid && authToken && fromNumber) {
         const auth = Buffer.from(`${accountSid}:${authToken}`).toString('base64');
@@ -26,17 +26,25 @@ async function sendOtpSms(phone, otp) {
             From: fromNumber,
             Body: `Your RideMate login OTP is ${otp}. It is valid for 5 minutes.`,
         });
-        await axios.post(
-            `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`,
-            params.toString(),
-            {
-                headers: {
-                    Authorization: `Basic ${auth}`,
-                    'Content-Type': 'application/x-www-form-urlencoded',
-                },
-                timeout: 10000,
-            }
-        );
+        try {
+            await axios.post(
+                `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`,
+                params.toString(),
+                {
+                    headers: {
+                        Authorization: `Basic ${auth}`,
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    timeout: 10000,
+                }
+            );
+        } catch (err) {
+            const twilioMsg = err.response?.data?.message || err.message;
+            console.error('[Twilio SMS Error]:', twilioMsg);
+            const smsError = new Error(`SMS delivery failed: ${twilioMsg}`);
+            smsError.status = 502;
+            throw smsError;
+        }
         return { sent: true, mode: 'sms' };
     }
 
